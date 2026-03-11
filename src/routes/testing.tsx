@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { Response } from "@/components/ai-elements/response";
+import { MessageResponse } from "@/components/ai-elements/message";
 
 export const Route = createFileRoute("/testing")({
   component: RouteComponent,
@@ -22,7 +22,7 @@ function RouteComponent() {
       <div className="p-10">
         <p className="text-3xl mb-2">Markdown Parsing</p>
         <div className="p-5 border shadow prose">
-          <Response>{MARKDOWN_CONTENT}</Response>
+          <MessageResponse>{MARKDOWN_CONTENT}</MessageResponse>
         </div>
       </div>
     </div>

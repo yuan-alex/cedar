@@ -16,6 +16,7 @@ import {
   MessageAction,
   MessageActions,
   MessageContent,
+  MessageResponse,
   MessageToolbar,
 } from "@/components/ai-elements/message";
 import {
@@ -23,7 +24,6 @@ import {
   ReasoningContent,
   ReasoningTrigger,
 } from "@/components/ai-elements/reasoning";
-import { Response } from "@/components/ai-elements/response";
 import {
   Tool,
   ToolContent,
@@ -452,12 +452,12 @@ export function CedarMessage(props: IMessageProps) {
             switch (part.type) {
               case "text":
                 return (
-                  <Response
+                  <MessageResponse
                     key={`${message.id}-text-${i}`}
                     className="text-[1.1rem]"
                   >
                     {"text" in part ? part.text : ""}
-                  </Response>
+                  </MessageResponse>
                 );
               case "reasoning":
                 return (
