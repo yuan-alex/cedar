@@ -124,6 +124,7 @@ export function generateTitle(prompt: string, model: string) {
       openrouter: {
         provider: {
           sort: "price",
+          zdr: true,
         },
       },
     },

@@ -126,6 +126,7 @@ async function createAIResponse(
       openrouter: {
         provider: {
           sort: "throughput",
+          zdr: true,
         },
       },
     },
