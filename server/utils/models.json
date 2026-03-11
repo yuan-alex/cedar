@@ -587,31 +587,6 @@
         "name": "Claude Sonnet 4.6",
         "reasoning": true
       },
-      "black-forest-labs/flux.2-flex": {
-        "id": "black-forest-labs/flux.2-flex",
-        "name": "FLUX.2 Flex",
-        "reasoning": false
-      },
-      "black-forest-labs/flux.2-klein-4b": {
-        "id": "black-forest-labs/flux.2-klein-4b",
-        "name": "FLUX.2 Klein 4B",
-        "reasoning": false
-      },
-      "black-forest-labs/flux.2-max": {
-        "id": "black-forest-labs/flux.2-max",
-        "name": "FLUX.2 Max",
-        "reasoning": false
-      },
-      "black-forest-labs/flux.2-pro": {
-        "id": "black-forest-labs/flux.2-pro",
-        "name": "FLUX.2 Pro",
-        "reasoning": false
-      },
-      "bytedance-seed/seedream-4.5": {
-        "id": "bytedance-seed/seedream-4.5",
-        "name": "Seedream 4.5",
-        "reasoning": false
-      },
       "cognitivecomputations/dolphin3.0-mistral-24b": {
         "id": "cognitivecomputations/dolphin3.0-mistral-24b",
         "name": "Dolphin3.0 Mistral 24B",
@@ -917,11 +892,6 @@
         "name": "GPT-5 Codex",
         "reasoning": true
       },
-      "openai/gpt-5-image": {
-        "id": "openai/gpt-5-image",
-        "name": "GPT-5 Image",
-        "reasoning": true
-      },
       "openai/gpt-5-mini": {
         "id": "openai/gpt-5-mini",
         "name": "GPT-5 Mini",
@@ -1126,21 +1096,6 @@
         "id": "rekaai/reka-flash-3",
         "name": "Reka Flash 3",
         "reasoning": true
-      },
-      "sourceful/riverflow-v2-fast-preview": {
-        "id": "sourceful/riverflow-v2-fast-preview",
-        "name": "Riverflow V2 Fast Preview",
-        "reasoning": false
-      },
-      "sourceful/riverflow-v2-max-preview": {
-        "id": "sourceful/riverflow-v2-max-preview",
-        "name": "Riverflow V2 Max Preview",
-        "reasoning": false
-      },
-      "sourceful/riverflow-v2-standard-preview": {
-        "id": "sourceful/riverflow-v2-standard-preview",
-        "name": "Riverflow V2 Standard Preview",
-        "reasoning": false
       },
       "stepfun/step-3.5-flash": {
         "id": "stepfun/step-3.5-flash",

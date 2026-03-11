@@ -65,12 +65,14 @@ async function fetchAndGroupModels() {
       )
         continue;
 
-      // Filter out free models from OpenRouter only and sort by model name
+      // Filter out free models from OpenRouter only, image-output models, and sort by model name
       const filteredModels = Object.entries(provider.models)
-        .filter(
-          ([modelKey]) =>
-            !(providerKey === "openrouter" && modelKey.endsWith(":free")),
-        )
+        .filter(([modelKey, model]) => {
+          if (providerKey === "openrouter" && modelKey.endsWith(":free"))
+            return false;
+          if (model.modalities?.output?.includes("image")) return false;
+          return true;
+        })
         .sort(([a], [b]) => a.localeCompare(b))
         .reduce(
           (acc, [modelKey, model]) => {
