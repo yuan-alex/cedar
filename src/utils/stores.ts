@@ -20,6 +20,13 @@ export const $webSearchEnabled = persistentAtom<string>(
   "false",
 );
 
+// Reasoning effort state ("off" disables reasoning; otherwise maps to OpenRouter effort)
+export type ReasoningEffort = "off" | "minimal" | "low" | "medium" | "high";
+export const $reasoningEffort = persistentAtom<ReasoningEffort>(
+  "reasoningEffort",
+  "medium",
+);
+
 if (process.env.NODE_ENV === "development") {
   try {
     // Dynamic import for dev dependency to avoid build errors in production
@@ -28,6 +35,7 @@ if (process.env.NODE_ENV === "development") {
       Model: $model,
       MCPServers: $mcpSelectedServers,
       WebSearchEnabled: $webSearchEnabled,
+      ReasoningEffort: $reasoningEffort,
     });
   } catch (error) {
     // Logger not available in production, skip silently

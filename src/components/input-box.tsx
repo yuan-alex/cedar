@@ -12,6 +12,7 @@ import {
 import { McpSelector } from "@/components/mcp-selector";
 import { ModelPopover } from "@/components/model-popover";
 import { ProjectSelector } from "@/components/project-selector";
+import { ReasoningEffortSelector } from "@/components/reasoning-effort-selector";
 import { WebSearchToggle } from "@/components/web-search-toggle";
 
 interface InputBoxProps {
@@ -40,6 +41,7 @@ export function InputBox({
         <PromptInputTools>
           <WebSearchToggle />
           <ModelPopover />
+          <ReasoningEffortSelector />
           <McpSelector />
           {onProjectSelect && (
             <ProjectSelector

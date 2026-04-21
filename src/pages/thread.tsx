@@ -20,6 +20,7 @@ import {
   $mcpSelectedServers,
   $model,
   $prompt,
+  $reasoningEffort,
   $webSearchEnabled,
 } from "@/utils/stores";
 
@@ -52,6 +53,7 @@ export function Thread() {
             ? $mcpSelectedServers.value.split(",").filter(Boolean)
             : [],
           webSearchEnabled: $webSearchEnabled.value === "true",
+          reasoningEffort: $reasoningEffort.value,
         };
 
         if (request.trigger === "regenerate-message") {

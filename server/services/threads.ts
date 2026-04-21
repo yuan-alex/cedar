@@ -80,6 +80,7 @@ async function createAIResponse(
   tools: any,
   threadId: number,
   messageToken?: string,
+  reasoningEffort?: string,
 ) {
   const wrappedModel = setupAIModel(model);
 
@@ -128,6 +129,14 @@ async function createAIResponse(
           sort: "throughput",
           zdr: true,
         },
+        ...(reasoningEffort
+          ? {
+              reasoning:
+                reasoningEffort === "off"
+                  ? { enabled: false }
+                  : { enabled: true, effort: reasoningEffort },
+            }
+          : {}),
       },
     },
     onFinish: (event) => {
@@ -300,7 +309,7 @@ export async function createMessage(c: Context<AppEnv>) {
     const user = requireAuth(c);
     const threadToken = c.req.param("threadToken");
     const userInput = await c.req.json();
-    const { model } = userInput;
+    const { model, reasoningEffort } = userInput;
 
     const thread = await validateThreadAccess(threadToken, user.id);
 
@@ -359,6 +368,8 @@ export async function createMessage(c: Context<AppEnv>) {
       validatedMessages,
       tools,
       thread.id,
+      undefined,
+      reasoningEffort,
     );
 
     return result.toUIMessageStreamResponse({
@@ -429,7 +440,7 @@ export async function regenerateMessage(c: Context<AppEnv>) {
     const user = requireAuth(c);
     const threadToken = c.req.param("threadToken");
     const userInput = await c.req.json();
-    const { model, mcpServers, webSearchEnabled } = userInput;
+    const { model, mcpServers, webSearchEnabled, reasoningEffort } = userInput;
 
     // Get the thread with all messages
     const thread = await prisma.thread.findUnique({
@@ -509,6 +520,8 @@ export async function regenerateMessage(c: Context<AppEnv>) {
       validatedMessages,
       tools,
       thread.id,
+      undefined,
+      reasoningEffort,
     );
 
     return result.toUIMessageStreamResponse({
