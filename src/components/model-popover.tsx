@@ -22,6 +22,7 @@ export function ModelPopover() {
         <PromptInputButton
           role="combobox"
           aria-expanded={open}
+          variant="outline"
           className="justify-between gap-2"
           size="sm"
         >

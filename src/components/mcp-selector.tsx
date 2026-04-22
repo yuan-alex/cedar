@@ -1,5 +1,6 @@
 import { useStore } from "@nanostores/react";
 import { useQuery } from "@tanstack/react-query";
+import { Plug } from "lucide-react";
 import { useMemo } from "react";
 
 import { PromptInputButton } from "@/components/ai-elements/prompt-input";
@@ -12,6 +13,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { $mcpSelectedServers } from "@/utils/stores";
 
 export function McpSelector() {
@@ -47,12 +53,21 @@ export function McpSelector() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <PromptInputButton size="sm">
-          Connectors
-          {selectedServers.length ? ` (${selectedServers.length})` : ""}
-        </PromptInputButton>
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <PromptInputButton variant="outline" aria-label="Connectors">
+              <Plug className="size-4" />
+            </PromptInputButton>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent>
+          <p>
+            Connectors
+            {selectedServers.length ? ` (${selectedServers.length})` : ""}
+          </p>
+        </TooltipContent>
+      </Tooltip>
       <DropdownMenuContent className="w-64" align="start">
         <DropdownMenuLabel>Manage connections</DropdownMenuLabel>
         <DropdownMenuSeparator />

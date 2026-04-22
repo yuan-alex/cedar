@@ -36,7 +36,7 @@ export function WebSearchToggle() {
         <PromptInputButton
           onClick={toggleWebSearch}
           disabled={!isAvailable}
-          variant={enabled ? "secondary" : "ghost"}
+          variant={enabled ? "secondary" : "outline"}
           className={cn(
             enabled &&
               "border-green-700 text-green-700 hover:bg-green-50 hover:text-green-800 dark:border-green-600 dark:text-green-400 dark:hover:bg-green-950 dark:hover:text-green-300",
@@ -51,7 +51,6 @@ export function WebSearchToggle() {
           }
         >
           <Search className="size-4" />
-          Web Search
         </PromptInputButton>
       </TooltipTrigger>
       <TooltipContent>

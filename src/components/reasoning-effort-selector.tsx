@@ -45,14 +45,14 @@ export function ReasoningEffortSelector() {
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
-            <PromptInputButton variant="ghost" aria-label="Reasoning effort">
+            <PromptInputButton variant="outline" aria-label="Reasoning effort">
               <Brain className="size-4" />
-              {label}
+              <span>{label}</span>
             </PromptInputButton>
           </DropdownMenuTrigger>
         </TooltipTrigger>
         <TooltipContent>
-          <p>Reasoning effort</p>
+          <p>Reasoning effort: {label}</p>
         </TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="start">

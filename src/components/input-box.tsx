@@ -39,9 +39,9 @@ export function InputBox({
       </PromptInputBody>
       <PromptInputFooter>
         <PromptInputTools>
-          <WebSearchToggle />
           <ModelPopover />
           <ReasoningEffortSelector />
+          <WebSearchToggle />
           <McpSelector />
           {onProjectSelect && (
             <ProjectSelector
