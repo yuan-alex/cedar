@@ -110,11 +110,8 @@ export function generateTitle(prompt: string, model: string) {
   return generateText({
     // @ts-expect-error
     model: registry.languageModel(model),
+    system: config.ai.title_generation_system_message,
     messages: [
-      {
-        role: "system",
-        content: config.ai.title_generation_system_message,
-      },
       {
         role: "user",
         content: prompt,
