@@ -10,7 +10,7 @@ A modern, cross-platform chatbot interface built with React, TypeScript, and Tau
 - **Real-time Chat**: Smooth, responsive conversation interface
 - **Chat History**: Persistent chat threads and history management
 - **MCP Integration**: Model Context Protocol support for enhanced AI interactions
-- **Web Search Integration**: Powered by Exa AI, enables AI models to search the web for current information and cite sources with automatic reference formatting
+- **Web Search Integration**: Powered by Exa or Tavily, enables AI models to search the web for current information and cite sources with automatic reference formatting
 
 ## Supported Providers
 
@@ -22,14 +22,16 @@ A modern, cross-platform chatbot interface built with React, TypeScript, and Tau
 
 ## Web Search Integration
 
-Cedar includes optional web search capabilities powered by Exa. When enabled, AI models can search the web for current information, recent articles, and up-to-date facts during conversations.
+Cedar includes optional web search capabilities powered by Exa or Tavily. When enabled, AI models can search the web for current information, recent articles, and up-to-date facts during conversations.
 
 ### Setup
 
-To enable web search, add your Exa AI API key to your environment variables:
+To enable web search, add an API key for either provider to your environment variables. If both are set, Exa is used.
 
 ```env
+# Pick one
 EXA_API_KEY=your_exa_api_key_here
+TAVILY_API_KEY=your_tavily_api_key_here
 ```
 
 Once configured, the web search toggle will appear in the chat interface. The feature is automatically available to all AI models when enabled for a conversation.
@@ -73,8 +75,9 @@ Once configured, the web search toggle will appear in the chat interface. The fe
     DEEPINFRA_API_KEY=...
     FIREWORKS_API_KEY=...
 
-    # Web Search (Optional)
-    EXA_API_KEY=... # Exa AI API key for web search functionality
+    # Web Search (Optional — set one)
+    EXA_API_KEY=...    # Exa AI API key for web search functionality
+    TAVILY_API_KEY=... # Tavily API key (alternative to Exa)
    ```
 
 4. **Set up the database**

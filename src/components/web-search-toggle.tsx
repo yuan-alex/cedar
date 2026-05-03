@@ -44,7 +44,7 @@ export function WebSearchToggle() {
           )}
           aria-label={
             !isAvailable
-              ? "Web search unavailable (EXA_API_KEY not configured)"
+              ? "Web search unavailable (set EXA_API_KEY or TAVILY_API_KEY)"
               : enabled
                 ? "Disable web search"
                 : "Enable web search"
@@ -56,7 +56,7 @@ export function WebSearchToggle() {
       <TooltipContent>
         <p>
           {!isAvailable
-            ? "Web search unavailable (EXA_API_KEY not configured)"
+            ? "Web search unavailable (set EXA_API_KEY or TAVILY_API_KEY)"
             : enabled
               ? "Disable web search"
               : "Enable web search"}

@@ -1,3 +1,4 @@
+import { tavily, type TavilyClient } from "@tavily/core";
 import type { Tool } from "ai";
 import { tool } from "ai";
 import Exa from "exa-js";
@@ -16,19 +17,26 @@ interface WebSearchResponse {
   results: WebSearchResult[];
 }
 
+type SearchProvider = "exa" | "tavily";
+
 /**
- * Checks if web search is available by verifying the EXA_API_KEY environment variable.
- *
- * @returns true if web search is available, false otherwise
+ * Selects the active web search provider. Prefers Exa when both keys are set
+ * to preserve existing behavior.
  */
-export function isWebSearchAvailable(): boolean {
-  return !!Bun.env.EXA_API_KEY;
+function getProvider(): SearchProvider | null {
+  if (Bun.env.EXA_API_KEY) return "exa";
+  if (Bun.env.TAVILY_API_KEY) return "tavily";
+  return null;
 }
 
 /**
- * Gets or creates an Exa client instance.
- * Lazy initialization to avoid creating the client if web search is not used.
+ * Checks if web search is available by verifying that at least one supported
+ * provider's API key is configured (Exa or Tavily).
  */
+export function isWebSearchAvailable(): boolean {
+  return getProvider() !== null;
+}
+
 function getExaClient(): Exa {
   const apiKey = Bun.env.EXA_API_KEY;
   if (!apiKey) {
@@ -37,9 +45,139 @@ function getExaClient(): Exa {
   return new Exa(apiKey);
 }
 
+async function exaSearch(
+  query: string,
+  options: { type: "fast" | "neural"; numResults: number },
+): Promise<WebSearchResult[]> {
+  const exa = getExaClient();
+  const response = await exa.search(query, {
+    type: options.type,
+    numResults: options.numResults,
+    moderation: true,
+  });
+
+  return (response.results || [])
+    .filter(
+      (item): item is typeof item & { title: string } =>
+        item.title !== null &&
+        typeof item.title === "string" &&
+        typeof item.url === "string",
+    )
+    .map((item) => ({
+      title: item.title,
+      url: item.url,
+      ...(item.publishedDate ? { publishedDate: item.publishedDate } : {}),
+      ...(item.author ? { author: item.author } : {}),
+    }));
+}
+
+async function exaFetchContents(urls: string[]): Promise<{
+  results: WebSearchResult[];
+  errors: string[];
+}> {
+  const exa = getExaClient();
+  const response = await exa.getContents(urls, { text: true });
+
+  type ExaContentResult = {
+    id?: string;
+    title?: string | null;
+    url: string;
+    text?: string;
+    publishedDate?: string;
+    author?: string;
+  };
+  type ExaContentResponse = {
+    results?: ExaContentResult[];
+    statuses?: Array<{
+      id: string;
+      status: string;
+      error?: { tag?: string; httpStatusCode?: number };
+    }>;
+  };
+
+  const responseData = response as ExaContentResponse;
+
+  const results: WebSearchResult[] = (responseData.results || [])
+    .filter(
+      (
+        item,
+      ): item is {
+        title: string;
+        url: string;
+        text: string;
+        publishedDate?: string;
+        author?: string;
+      } =>
+        typeof item.title === "string" &&
+        item.title !== null &&
+        typeof item.url === "string" &&
+        typeof item.text === "string",
+    )
+    .map((item) => ({
+      title: item.title ?? "Untitled",
+      url: item.url,
+      text: item.text ?? "",
+      ...(item.publishedDate ? { publishedDate: item.publishedDate } : {}),
+      ...(item.author ? { author: item.author } : {}),
+    }));
+
+  const errors = (responseData.statuses ?? [])
+    .filter((s) => s.status === "error")
+    .map((e) => `${e.id}: ${e.error?.tag || "unknown"}`);
+
+  return { results, errors };
+}
+
+function getTavilyClient(): TavilyClient {
+  const apiKey = Bun.env.TAVILY_API_KEY;
+  if (!apiKey) {
+    throw new Error("TAVILY_API_KEY is not configured");
+  }
+  return tavily({ apiKey });
+}
+
+async function tavilySearch(
+  query: string,
+  options: { type: "fast" | "neural"; numResults: number },
+): Promise<WebSearchResult[]> {
+  const tvly = getTavilyClient();
+  const response = await tvly.search(query, {
+    maxResults: options.numResults,
+    searchDepth: options.type === "neural" ? "advanced" : "basic",
+  });
+
+  return (response.results ?? []).map((item) => ({
+    title: item.title,
+    url: item.url,
+    ...(item.content ? { snippet: item.content } : {}),
+    ...(item.publishedDate ? { publishedDate: item.publishedDate } : {}),
+  }));
+}
+
+async function tavilyFetchContents(urls: string[]): Promise<{
+  results: WebSearchResult[];
+  errors: string[];
+}> {
+  const tvly = getTavilyClient();
+  const response = await tvly.extract(urls);
+
+  const results: WebSearchResult[] = (response.results ?? []).map((item) => ({
+    title: item.title ?? item.url,
+    url: item.url,
+    text: item.rawContent,
+  }));
+
+  const errors = (response.failedResults ?? []).map(
+    (e) => `${e.url}: ${e.error}`,
+  );
+
+  return { results, errors };
+}
+
 /**
- * Creates a cleaned web search tool using the Exa SDK directly.
- * Returns results with metadata only (no content) to reduce costs.
+ * Creates a cleaned web search tool. Returns results with metadata only
+ * (no content) to reduce costs. Backed by Exa or Tavily depending on which
+ * API key is configured.
  *
  * @param options - Web search options (type and number of results)
  * @returns A web search tool with cleaned output
@@ -56,36 +194,22 @@ export function createCleanedWebSearch(options?: {
     }),
     execute: async ({ query }: { query: string }) => {
       try {
-        const exa = getExaClient();
-        // Cap at 25 to avoid expensive tier (26-100 results costs $25 vs $5 for 1-25)
+        const provider = getProvider();
+        if (!provider) {
+          throw new Error(
+            "Web search is not configured (set EXA_API_KEY or TAVILY_API_KEY)",
+          );
+        }
+        // Cap at 25 to avoid expensive tier on Exa (26-100 results costs $25 vs $5).
         const numResults = Math.min(options?.numResults ?? 15, 25);
+        const type = options?.type ?? "fast";
 
-        const response = await exa.search(query, {
-          type: options?.type ?? "fast",
-          numResults,
-          moderation: true,
-        });
+        const results =
+          provider === "exa"
+            ? await exaSearch(query, { type, numResults })
+            : await tavilySearch(query, { type, numResults });
 
-        // Transform Exa SDK response to our cleaned format
-        const cleanedResults: WebSearchResult[] = (response.results || [])
-          .filter(
-            (item): item is typeof item & { title: string } =>
-              item.title !== null &&
-              typeof item.title === "string" &&
-              typeof item.url === "string",
-          )
-          .map((item) => ({
-            title: item.title,
-            url: item.url,
-            ...(item.publishedDate
-              ? { publishedDate: item.publishedDate }
-              : {}),
-            ...(item.author ? { author: item.author } : {}),
-          }));
-
-        return {
-          results: cleanedResults,
-        } as WebSearchResponse;
+        return { results } as WebSearchResponse;
       } catch (error) {
         console.error("Error performing web search:", error);
         throw error;
@@ -114,76 +238,23 @@ export function createFetchWebContentTool(): Tool<{ urls: string[] }, unknown> {
     }),
     execute: async ({ urls }: { urls: string[] }) => {
       try {
-        const exa = getExaClient();
-        // Only fetch text content - NOT highlights or summaries (they cost the same)
-        const response = await exa.getContents(urls, {
-          text: true,
-          // Explicitly NOT requesting highlights or summary to avoid unnecessary costs
-        });
-
-        // Handle response structure - Exa SDK returns results array
-        // Type assertion needed as SDK types may vary
-        type ExaContentResult = {
-          id?: string;
-          title?: string | null;
-          url: string;
-          text?: string;
-          publishedDate?: string;
-          author?: string;
-        };
-
-        type ExaContentResponse = {
-          results?: ExaContentResult[];
-          statuses?: Array<{
-            id: string;
-            status: string;
-            error?: { tag?: string; httpStatusCode?: number };
-          }>;
-        };
-
-        const responseData = response as ExaContentResponse;
-
-        const responseResults = responseData.results || [];
-
-        const results: WebSearchResult[] = responseResults
-          .filter(
-            (
-              item,
-            ): item is {
-              title: string;
-              url: string;
-              text: string;
-              publishedDate?: string;
-              author?: string;
-            } =>
-              typeof item.title === "string" &&
-              item.title !== null &&
-              typeof item.url === "string" &&
-              typeof item.text === "string",
-          )
-          .map((item) => ({
-            title: item.title ?? "Untitled",
-            url: item.url,
-            text: item.text ?? "",
-            ...(item.publishedDate
-              ? { publishedDate: item.publishedDate }
-              : {}),
-            ...(item.author ? { author: item.author } : {}),
-          }));
-
-        // Check for errors in statuses if available
-        const statuses = responseData.statuses;
-        const errors = statuses?.filter((s) => s.status === "error");
-        if (errors && errors.length > 0) {
-          console.warn(
-            "Some URLs failed to fetch:",
-            errors.map((e) => `${e.id}: ${e.error?.tag || "unknown"}`),
+        const provider = getProvider();
+        if (!provider) {
+          throw new Error(
+            "Web search is not configured (set EXA_API_KEY or TAVILY_API_KEY)",
           );
         }
 
-        return {
-          results,
-        };
+        const { results, errors } =
+          provider === "exa"
+            ? await exaFetchContents(urls)
+            : await tavilyFetchContents(urls);
+
+        if (errors.length > 0) {
+          console.warn("Some URLs failed to fetch:", errors);
+        }
+
+        return { results };
       } catch (error) {
         console.error("Error fetching web content:", error);
         throw error;
