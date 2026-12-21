@@ -1,4 +1,3 @@
-import { useStore } from "@nanostores/react";
 import { ChevronsUpDown } from "lucide-react";
 import { useState } from "react";
 
@@ -9,12 +8,22 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { getModelIconById } from "@/utils/provider-icons";
-import { $model } from "@/utils/stores";
+import { useModelSelection } from "@/hooks/use-model-selection";
+import { ModelIcon } from "@/utils/provider-icons";
 
 export function ModelPopover() {
-  const model = useStore($model);
+  const { model, choices, selected } = useModelSelection();
+  const variant = selected?.routes.find(
+    (route) => route.id === model.id,
+  )?.variant;
   const [open, setOpen] = useState(false);
+  if (choices?.length === 0) {
+    return (
+      <span className="text-sm text-muted-foreground">
+        Configure OpenCode Go or OpenRouter to chat.
+      </span>
+    );
+  }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -26,8 +35,14 @@ export function ModelPopover() {
           className="justify-between gap-2"
           size="sm"
         >
-          {getModelIconById(model.id)}
+          {selected && <ModelIcon model={selected} />}
           <span className="truncate">{model.name}</span>
+          {model.provider && (
+            <span className="text-xs text-muted-foreground">
+              {model.provider}
+              {variant && ` · ${variant}`}
+            </span>
+          )}
           <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
         </PromptInputButton>
       </PopoverTrigger>

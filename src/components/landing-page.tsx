@@ -110,12 +110,11 @@ export function LandingPage() {
                 <span>AI chat for every team</span>
               </div>
               <h1 className="mt-6 text-5xl md:text-7xl font-semibold tracking-tight mx-auto max-w-5xl leading-[1.05] text-zinc-900 dark:text-white">
-                Enterprise AI chat on any model
+                Chat with open models
               </h1>
               <p className="mt-6 text-lg md:text-xl text-zinc-600 dark:text-zinc-400 mx-auto max-w-3xl">
-                One chat experience across OpenAI, Anthropic, Google, Meta and
-                open models. Threads, memory, tools, knowledge, and admin
-                controls—without vendor lock‑in.
+                Use OpenCode Go or OpenRouter to chat with Kimi, DeepSeek, Qwen,
+                and more. Keep your conversations and tools in one place.
               </p>
               <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
                 <Link to="/auth/$authView" params={{ authView: "signin" }}>
@@ -179,7 +178,7 @@ export function LandingPage() {
                 {
                   icon: <MessageSquare className="h-5 w-5" />,
                   title: "Unified chat",
-                  desc: "One interface for OpenAI, Anthropic, Google, Meta and self‑hosted models.",
+                  desc: "Switch between models and providers within a conversation.",
                 },
                 {
                   icon: <History className="h-5 w-5" />,

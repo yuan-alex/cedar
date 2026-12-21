@@ -1,5 +1,4 @@
 import { useStore } from "@nanostores/react";
-import { useQuery } from "@tanstack/react-query";
 import { Brain } from "lucide-react";
 
 import { PromptInputButton } from "@/components/ai-elements/prompt-input";
@@ -14,31 +13,24 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import type { ICedarModel } from "@/server/utils/providers";
-import { createQueryFn } from "@/utils/queries";
-import { $model, $reasoningEffort, type ReasoningEffort } from "@/utils/stores";
-
-const OPTIONS: { value: ReasoningEffort; label: string }[] = [
-  { value: "off", label: "Off" },
-  { value: "minimal", label: "Minimal" },
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
-];
+import {
+  effortLabels,
+  reasoningProfile,
+  resolveEffort,
+} from "@/utils/reasoning";
+import { $model, $reasoningEfforts } from "@/utils/stores";
 
 export function ReasoningEffortSelector() {
-  const model = useStore($model);
-  const effort = useStore($reasoningEffort);
+  const { id } = useStore($model);
+  const saved = useStore($reasoningEfforts);
+  const profile = reasoningProfile(id);
+  if (!profile) return null;
 
-  const { data: models }: { data: ICedarModel[] | undefined } = useQuery({
-    queryKey: ["models"],
-    queryFn: createQueryFn("/api/v1/models"),
-  });
-
-  const current = models?.find((m) => m.id === model.id);
-  if (!current?.reasoning) return null;
-
-  const label = OPTIONS.find((o) => o.value === effort)?.label ?? "Medium";
+  const effort = resolveEffort(id, saved[id]);
+  const label = effort ? effortLabels[effort] : "Default";
+  const options = profile.defaultEffort
+    ? profile.efforts
+    : [undefined, ...profile.efforts];
 
   return (
     <DropdownMenu>
@@ -56,13 +48,13 @@ export function ReasoningEffortSelector() {
         </TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="start">
-        {OPTIONS.map((opt) => (
+        {options.map((option) => (
           <DropdownMenuCheckboxItem
-            key={opt.value}
-            checked={effort === opt.value}
-            onCheckedChange={() => $reasoningEffort.set(opt.value)}
+            key={option ?? "default"}
+            checked={effort === option}
+            onCheckedChange={() => $reasoningEfforts.setKey(id, option)}
           >
-            {opt.label}
+            {option ? effortLabels[option] : "Default"}
           </DropdownMenuCheckboxItem>
         ))}
       </DropdownMenuContent>

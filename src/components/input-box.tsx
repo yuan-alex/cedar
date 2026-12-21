@@ -14,6 +14,7 @@ import { ModelPopover } from "@/components/model-popover";
 import { ProjectSelector } from "@/components/project-selector";
 import { ReasoningEffortSelector } from "@/components/reasoning-effort-selector";
 import { WebSearchToggle } from "@/components/web-search-toggle";
+import { useModelSelection } from "@/hooks/use-model-selection";
 
 interface InputBoxProps {
   onSubmit: (message: PromptInputMessage) => void;
@@ -28,8 +29,9 @@ export function InputBox({
   selectedProjectId,
   onProjectSelect,
 }: InputBoxProps) {
+  const { selected } = useModelSelection();
   const handleSubmit = (message: PromptInputMessage) => {
-    onSubmit(message);
+    if (selected) onSubmit(message);
   };
 
   return (
@@ -50,7 +52,7 @@ export function InputBox({
             />
           )}
         </PromptInputTools>
-        <PromptInputSubmit status={status} />
+        <PromptInputSubmit status={status} disabled={!selected} />
       </PromptInputFooter>
     </PromptInput>
   );

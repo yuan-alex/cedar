@@ -1,0 +1,21 @@
+version = 1
+name = "Cedar"
+
+[setup]
+script = ""
+
+[[actions]]
+name = "Run Cedar"
+icon = "run"
+command = '''
+set -e
+env_file=.env
+if [ ! -f "$env_file" ]; then
+  env_file="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.env"
+fi
+if [ ! -f "$env_file" ]; then
+  echo "Cedar needs an existing .env in this worktree or the main checkout." >&2
+  exit 1
+fi
+bun run --env-file="$env_file" --parallel dev:server dev:client
+'''

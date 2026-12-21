@@ -1,6 +1,7 @@
 import { generateText } from "ai";
 import { format } from "date-fns";
 
+import { resolveEffort } from "@/utils/reasoning";
 import { config } from "./config";
 import { registry } from "./providers";
 
@@ -106,10 +107,44 @@ export function getSystemMessage(
   return sections.filter(Boolean).join("\n");
 }
 
-export function generateTitle(prompt: string, model: string) {
+export function getChatProviderOptions(
+  model: string,
+  requested?: unknown,
+): Parameters<typeof generateText>[0]["providerOptions"] {
+  const effort = resolveEffort(model, requested);
+
+  if (model.startsWith("opencode-go:") && effort) {
+    // The OpenAI-compatible SDK serializes reasoningEffort as reasoning_effort.
+    return { "opencode-go": { reasoningEffort: effort } };
+  }
+  if (model.startsWith("openrouter:")) {
+    return {
+      openrouter: {
+        provider: { sort: "throughput", zdr: true },
+        ...(effort && { reasoning: { effort } }),
+      },
+    };
+  }
+  return undefined;
+}
+
+export function getProviderHeaders(model: string, threadToken: string) {
+  if (!model.startsWith("opencode-go:")) return undefined;
+  return {
+    "x-opencode-session": threadToken,
+    "user-agent": "Cedar/0.1.0",
+  };
+}
+
+export function generateTitle(
+  prompt: string,
+  model: string,
+  threadToken: string,
+) {
   return generateText({
     // @ts-expect-error
     model: registry.languageModel(model),
+    headers: getProviderHeaders(model, threadToken),
     system: config.ai.title_generation_system_message,
     messages: [
       {

@@ -1,0 +1,63 @@
+{
+  "moonshotai/kimi-k3.1-pro": {
+    "name": "Kimi K3.1 Pro",
+    "icon": "kimi",
+    "routes": [
+      "opencode-go:kimi-k3.1-pro",
+      "openrouter:moonshotai/kimi-k3.1-pro"
+    ],
+    "reasoning": true
+  },
+  "deepseek/deepseek-v4.1-flash-1214": {
+    "name": "DeepSeek V4.1 Flash 1214",
+    "icon": "deepseek",
+    "routes": [
+      "opencode-go:deepseek-v4.1-flash",
+      { "id": "opencode-go:deepseek-v4.1-flash-fast", "variant": "Fast" },
+      "openrouter:deepseek/deepseek-v4.1-flash-1214"
+    ],
+    "reasoning": true
+  },
+  "mistralai/mistral-5-flash": {
+    "name": "Mistral 5 Flash",
+    "icon": "mistral",
+    "routes": ["openrouter:mistralai/mistral-5-flash"],
+    "reasoning": true
+  },
+  "amazon/ergo-1.0": {
+    "name": "Amazon Ergo",
+    "icon": "amazon",
+    "routes": ["openrouter:amazon/ergo-1.0"],
+    "reasoning": true
+  },
+  "tencent/hy4": {
+    "name": "Tencent Hy4",
+    "icon": "hunyuan",
+    "routes": ["opencode-go:hy4", "openrouter:tencent/hy4"],
+    "reasoning": true
+  },
+  "meta/muse-glimmer-1.5": {
+    "name": "Muse Glimmer 1.5",
+    "icon": "meta",
+    "routes": ["openrouter:meta/muse-glimmer-1.5"],
+    "reasoning": true
+  },
+  "thinkingmachines/inkling-2-small": {
+    "name": "Inkling 2 Small",
+    "icon": "thinkingmachines",
+    "routes": ["openrouter:thinkingmachines/inkling-2-small"],
+    "reasoning": true
+  },
+  "qwen/qwen4-35b-a3b": {
+    "name": "Qwen4 35B A3B",
+    "icon": "alibaba",
+    "routes": ["openrouter:qwen/qwen4-35b-a3b"],
+    "reasoning": true
+  },
+  "reflection/beam-1.0-501b-a23b": {
+    "name": "Beam 1.0",
+    "icon": "reflection",
+    "routes": ["openrouter:reflection/beam-1.0-501b-a23b"],
+    "reasoning": true
+  }
+}
