@@ -2,6 +2,7 @@ import { tavily, type TavilyClient } from "@tavily/core";
 import type { Tool } from "ai";
 import { tool } from "ai";
 import Exa from "exa-js";
+import Parallel from "parallel-web";
 import { z } from "zod";
 
 interface WebSearchResult {
@@ -17,22 +18,13 @@ interface WebSearchResponse {
   results: WebSearchResult[];
 }
 
-type SearchProvider = "exa" | "tavily";
-
-/**
- * Selects the active web search provider. Prefers Exa when both keys are set
- * to preserve existing behavior.
- */
-function getProvider(): SearchProvider | null {
+function getProvider() {
+  if (Bun.env.PARALLEL_API_KEY) return "parallel";
   if (Bun.env.EXA_API_KEY) return "exa";
   if (Bun.env.TAVILY_API_KEY) return "tavily";
   return null;
 }
 
-/**
- * Checks if web search is available by verifying that at least one supported
- * provider's API key is configured (Exa or Tavily).
- */
 export function isWebSearchAvailable(): boolean {
   return getProvider() !== null;
 }
@@ -174,14 +166,68 @@ async function tavilyFetchContents(urls: string[]): Promise<{
   return { results, errors };
 }
 
-/**
- * Creates a cleaned web search tool. Returns results with metadata only
- * (no content) to reduce costs. Backed by Exa or Tavily depending on which
- * API key is configured.
- *
- * @param options - Web search options (type and number of results)
- * @returns A web search tool with cleaned output
- */
+async function parallelSearch(
+  query: string,
+  options: { numResults: number },
+): Promise<WebSearchResult[]> {
+  const response = await new Parallel().search({
+    search_queries: [query],
+    mode: "fast",
+    // Additional results beyond ten are billed separately.
+    advanced_settings: { max_results: Math.min(options.numResults, 10) },
+  });
+  if (response.warnings?.length) {
+    console.warn("Parallel adjusted the search request", response.warnings);
+  }
+  return response.results.map(({ url, title, excerpts, publish_date }) => ({
+    url,
+    title: title || url,
+    ...(excerpts[0] ? { snippet: excerpts[0] } : {}),
+    ...(publish_date ? { publishedDate: publish_date } : {}),
+  }));
+}
+
+async function parallelFetchContents(urls: string[]) {
+  const response = await new Parallel().extract({
+    urls,
+    advanced_settings: { full_content: true },
+  });
+  if (response.warnings?.length) {
+    console.warn("Parallel adjusted the extraction request", response.warnings);
+  }
+  const errors = response.errors.map((e) => `${e.url}: ${e.error_type}`);
+  const results: WebSearchResult[] = [];
+  for (const { url, title, full_content, publish_date } of response.results) {
+    if (!full_content) {
+      errors.push(`${url}: no full content`);
+      continue;
+    }
+    results.push({
+      url,
+      title: title || url,
+      text: full_content,
+      ...(publish_date ? { publishedDate: publish_date } : {}),
+    });
+  }
+  return { results, errors };
+}
+
+const providers = {
+  parallel: { search: parallelSearch, fetchContents: parallelFetchContents },
+  exa: { search: exaSearch, fetchContents: exaFetchContents },
+  tavily: { search: tavilySearch, fetchContents: tavilyFetchContents },
+};
+
+function requireProvider() {
+  const provider = getProvider();
+  if (!provider) {
+    throw new Error(
+      "Web search is not configured (set PARALLEL_API_KEY, EXA_API_KEY or TAVILY_API_KEY)",
+    );
+  }
+  return providers[provider];
+}
+
 export function createCleanedWebSearch(options?: {
   type?: "fast" | "neural";
   numResults?: number;
@@ -194,21 +240,14 @@ export function createCleanedWebSearch(options?: {
     }),
     execute: async ({ query }: { query: string }) => {
       try {
-        const provider = getProvider();
-        if (!provider) {
-          throw new Error(
-            "Web search is not configured (set EXA_API_KEY or TAVILY_API_KEY)",
-          );
-        }
         // Cap at 25 to avoid expensive tier on Exa (26-100 results costs $25 vs $5).
         const numResults = Math.min(options?.numResults ?? 15, 25);
         const type = options?.type ?? "fast";
 
-        const results =
-          provider === "exa"
-            ? await exaSearch(query, { type, numResults })
-            : await tavilySearch(query, { type, numResults });
-
+        const results = await requireProvider().search(query, {
+          type,
+          numResults,
+        });
         return { results } as WebSearchResponse;
       } catch (error) {
         console.error("Error performing web search:", error);
@@ -238,17 +277,7 @@ export function createFetchWebContentTool(): Tool<{ urls: string[] }, unknown> {
     }),
     execute: async ({ urls }: { urls: string[] }) => {
       try {
-        const provider = getProvider();
-        if (!provider) {
-          throw new Error(
-            "Web search is not configured (set EXA_API_KEY or TAVILY_API_KEY)",
-          );
-        }
-
-        const { results, errors } =
-          provider === "exa"
-            ? await exaFetchContents(urls)
-            : await tavilyFetchContents(urls);
+        const { results, errors } = await requireProvider().fetchContents(urls);
 
         if (errors.length > 0) {
           console.warn("Some URLs failed to fetch:", errors);

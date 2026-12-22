@@ -2,7 +2,14 @@ version = 1
 name = "Cedar"
 
 [setup]
-script = ""
+script = '''
+set -e
+main_env="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.env"
+if [ -f "$main_env" ] && [ ! -e .env ] && [ ! -L .env ] && git check-ignore -q .env; then
+  umask 077
+  cp -n "$main_env" .env
+fi
+'''
 
 [[actions]]
 name = "Run Cedar"
