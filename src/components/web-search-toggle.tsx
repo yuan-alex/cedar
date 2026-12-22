@@ -12,6 +12,9 @@ import { cn } from "@/lib/utils";
 import { createQueryFn } from "@/utils/queries";
 import { $webSearchEnabled } from "@/utils/stores";
 
+const unavailableLabel =
+  "Web search unavailable (set PARALLEL_API_KEY, EXA_API_KEY or TAVILY_API_KEY)";
+
 export function WebSearchToggle() {
   const enabledStr = useStore($webSearchEnabled);
   const enabled = enabledStr === "true";
@@ -44,7 +47,7 @@ export function WebSearchToggle() {
           )}
           aria-label={
             !isAvailable
-              ? "Web search unavailable (set EXA_API_KEY or TAVILY_API_KEY)"
+              ? unavailableLabel
               : enabled
                 ? "Disable web search"
                 : "Enable web search"
@@ -56,7 +59,7 @@ export function WebSearchToggle() {
       <TooltipContent>
         <p>
           {!isAvailable
-            ? "Web search unavailable (set EXA_API_KEY or TAVILY_API_KEY)"
+            ? unavailableLabel
             : enabled
               ? "Disable web search"
               : "Enable web search"}
