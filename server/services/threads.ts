@@ -13,14 +13,19 @@ import type { Context } from "hono";
 
 import type { AppEnv } from "@/server/types";
 import { config } from "@/server/utils/config";
-import { generateTitle, getSystemMessage } from "@/server/utils/inference";
+import {
+  generateTitle,
+  getChatProviderOptions,
+  getProviderHeaders,
+  getSystemMessage,
+} from "@/server/utils/inference";
 import { MCPClientManager } from "@/server/utils/mcp";
 import prisma from "@/server/utils/prisma";
 import {
   ChatMessageRole,
   ChatMessageStatus,
 } from "@/server/utils/prisma-client/client";
-import { getModels, registry } from "@/server/utils/providers";
+import { isAvailableModel, registry } from "@/server/utils/providers";
 import {
   createCleanedWebSearch,
   createFetchWebContentTool,
@@ -48,11 +53,6 @@ async function validateThreadAccess(threadToken: string, userId: string) {
 }
 
 function setupAIModel(model: string) {
-  const models = getModels();
-  if (!models.some((m) => m.id === model)) {
-    throw new Response("Invalid model", { status: 400 });
-  }
-
   const settingsMiddleware = defaultSettingsMiddleware({
     settings: {
       temperature: config.models.temperature,
@@ -85,7 +85,7 @@ async function createAIResponse(
   const wrappedModel = setupAIModel(model);
 
   // Fetch thread with project to get custom instructions
-  const thread = await prisma.thread.findUnique({
+  const thread = await prisma.thread.findUniqueOrThrow({
     where: { id: threadId },
     include: {
       project: {
@@ -114,31 +114,17 @@ async function createAIResponse(
 
   const result = streamText({
     model: wrappedModel,
+    headers: getProviderHeaders(model, thread.token),
     system: getSystemMessage(
       webSearchEnabled,
       model,
-      thread?.project?.customInstructions,
+      thread.project?.customInstructions,
     ),
     messages: modelMessages,
     tools,
     stopWhen: stepCountIs(10),
     experimental_transform: smoothStream({ chunking: "word" }),
-    providerOptions: {
-      openrouter: {
-        provider: {
-          sort: "throughput",
-          zdr: true,
-        },
-        ...(reasoningEffort
-          ? {
-              reasoning:
-                reasoningEffort === "off"
-                  ? { enabled: false }
-                  : { enabled: true, effort: reasoningEffort },
-            }
-          : {}),
-      },
-    },
+    providerOptions: getChatProviderOptions(model, reasoningEffort),
     onFinish: (event) => {
       prisma.chatMessage
         .update({
@@ -241,7 +227,7 @@ export async function createThread(c: Context<AppEnv>) {
     const user = requireAuth(c);
     const { model, prompt, projectId } = await c.req.json();
 
-    if (!prompt || !model) {
+    if (!prompt || !isAvailableModel(model)) {
       return new Response("invalid parameters", { status: 400 });
     }
 
@@ -265,14 +251,19 @@ export async function createThread(c: Context<AppEnv>) {
       },
     });
 
-    generateTitle(prompt, config.models.title_generation || model).then(
-      async (response) => {
+    generateTitle(prompt, config.models.title_generation || model, thread.token)
+      .then(async (response) => {
         await prisma.thread.update({
           where: { id: thread.id },
           data: { name: response.text },
         });
-      },
-    );
+      })
+      .catch((error) => {
+        console.error(
+          "Failed to generate thread title",
+          error instanceof Error ? error.message : "Unknown error",
+        );
+      });
 
     return Response.json(thread);
   } catch (error) {
@@ -310,6 +301,8 @@ export async function createMessage(c: Context<AppEnv>) {
     const threadToken = c.req.param("threadToken");
     const userInput = await c.req.json();
     const { model, reasoningEffort } = userInput;
+    if (!isAvailableModel(model))
+      return new Response("Invalid model", { status: 400 });
 
     const thread = await validateThreadAccess(threadToken, user.id);
 
@@ -441,6 +434,9 @@ export async function regenerateMessage(c: Context<AppEnv>) {
     const threadToken = c.req.param("threadToken");
     const userInput = await c.req.json();
     const { model, mcpServers, webSearchEnabled, reasoningEffort } = userInput;
+
+    if (!isAvailableModel(model))
+      return new Response("Invalid model", { status: 400 });
 
     // Get the thread with all messages
     const thread = await prisma.thread.findUnique({

@@ -15,17 +15,20 @@ import {
 import { Loader } from "@/components/ai-elements/loader";
 import { CedarMessage } from "@/components/cedar-message";
 import { InputBox } from "@/components/input-box";
+import { useModelSelection } from "@/hooks/use-model-selection";
 import { createQueryFn } from "@/utils/queries";
+import { resolveEffort } from "@/utils/reasoning";
 import {
   $mcpSelectedServers,
   $model,
   $prompt,
-  $reasoningEffort,
+  $reasoningEfforts,
   $webSearchEnabled,
 } from "@/utils/stores";
 
 export function Thread() {
   const { threadToken } = useParams({ from: "/chat/$threadToken" });
+  const { selected } = useModelSelection();
   const [showDebug, setShowDebug] = useState(false);
   const queryClient = useQueryClient();
 
@@ -47,13 +50,14 @@ export function Thread() {
       api: `/api/v1/threads/${threadToken}`,
       credentials: "include",
       prepareSendMessagesRequest: (request) => {
+        const model = $model.get().id;
         const common = {
-          model: $model?.get().id,
+          model,
           mcpServers: $mcpSelectedServers.value
             ? $mcpSelectedServers.value.split(",").filter(Boolean)
             : [],
           webSearchEnabled: $webSearchEnabled.value === "true",
-          reasoningEffort: $reasoningEffort.value,
+          reasoningEffort: resolveEffort(model, $reasoningEfforts.get()[model]),
         };
 
         if (request.trigger === "regenerate-message") {
@@ -96,6 +100,7 @@ export function Thread() {
   }
 
   function handleRegenerate() {
+    if (!selected) return;
     if (!threadToken) {
       toast.error("Thread not found");
       return;
@@ -131,7 +136,9 @@ export function Thread() {
                     isLatestMessage={msg.id === messages.at(-1)?.id}
                     threadToken={threadToken}
                     onRegenerate={
-                      msg.role === "assistant" ? handleRegenerate : undefined
+                      msg.role === "assistant" && selected
+                        ? handleRegenerate
+                        : undefined
                     }
                   />
                 ))}

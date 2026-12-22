@@ -13,7 +13,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 
-export function CommandMenu() {
+export function CommandMenu({ canChangeModel }: { canChangeModel: boolean }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState("default");
@@ -27,14 +27,14 @@ export function CommandMenu() {
           setOpen((open) => !open);
         }
         if (e.shiftKey) {
-          if (e.key === "m") {
+          if (canChangeModel && e.key === "m") {
             e.preventDefault();
             setTab("model");
             setOpen(true);
           }
           if (e.key === "o") {
             e.preventDefault();
-            handleNewThread();
+            navigate({ to: "/" });
             setOpen(false);
           }
         }
@@ -43,7 +43,7 @@ export function CommandMenu() {
 
     document.addEventListener("keydown", down);
     return () => document.removeEventListener("keydown", down);
-  }, []);
+  }, [canChangeModel, navigate]);
 
   function handleClose() {
     setOpen(false);
@@ -64,7 +64,7 @@ export function CommandMenu() {
 
   return (
     <CommandDialog open={open} onOpenChange={handleOpenChange}>
-      {tab === "default" ? (
+      {tab === "default" || !canChangeModel ? (
         <>
           <CommandInput placeholder="Type a command or search..." />
           <CommandList>
@@ -75,11 +75,13 @@ export function CommandMenu() {
                 <span>New chat</span>
                 <CommandShortcut>⌘⇧O</CommandShortcut>
               </CommandItem>
-              <CommandItem onSelect={() => setTab("model")}>
-                <Sparkle />
-                <span>Change model</span>
-                <CommandShortcut>⌘⇧M</CommandShortcut>
-              </CommandItem>
+              {canChangeModel && (
+                <CommandItem onSelect={() => setTab("model")}>
+                  <Sparkle />
+                  <span>Change model</span>
+                  <CommandShortcut>⌘⇧M</CommandShortcut>
+                </CommandItem>
+              )}
             </CommandGroup>
           </CommandList>
         </>

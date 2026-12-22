@@ -14,11 +14,40 @@ A modern, cross-platform chatbot interface built with React, TypeScript, and Tau
 
 ## Supported Providers
 
-- Anthropic
-- DeepInfra
-- Fireworks AI
-- OpenAI
+- OpenCode Go
 - OpenRouter
+
+### OpenCode Go
+
+Create a personal API key in the [OpenCode Console](https://opencode.ai/auth) for the workspace with your [Go subscription](https://opencode.ai/docs/console/go/). Set `OPENCODE_API_KEY` in Cedar’s server environment and restart the server. In the chat model picker, search for **OpenCode Go**. If a model has multiple providers, select **OpenCode Go** in the next menu.
+
+Cedar uses the server key for everyone on that instance. Chat and automatic titles use the selected model unless you configure a separate `models.title_generation` model. Check your workspace’s usage limits and balance settings before sharing access.
+
+### Managing the model picker
+
+Development and production share [nine default models](server/utils/default-models.json). Override the list with `modelMappings` in your configuration. Each entry represents one model. List equivalent provider IDs under `routes` in preference order. For example, Kimi has two routes.
+
+```yaml
+models:
+  only_mapped: true
+modelMappings:
+  "moonshotai/kimi-k3.1-pro":
+    name: "Kimi K3.1 Pro"
+    reasoning: true
+    routes:
+      - "opencode-go:kimi-k3.1-pro"
+      - "openrouter:moonshotai/kimi-k3.1-pro"
+```
+
+Cedar hides routes without a configured key. The picker shows each model once and asks you to choose a provider when several are available. The first available route is highlighted by default. Cedar remembers your selection and never retries a failed request through another provider. Set `models.only_mapped` to `false` to include unmapped catalog entries too.
+
+Run `bun run fetch:efforts` after updating the catalog to refresh the shared OpenRouter and OpenCode Go reasoning settings. The app only offers effort levels published for that route.
+
+### Model logos
+
+Set `icon` to the filename without `.svg` in [provider-icons](src/public/images/provider-icons). Both the picker and the active model button use that icon across all routes. Use a monochrome SVG with a transparent background so it can invert in dark mode. The files are checked in and independent of `bun run fetch:models`.
+
+The curated set uses [models.dev](https://models.dev) for DeepSeek, Mistral, Meta, Thinking Machines, Alibaba and Reflection, [LobeHub](https://github.com/lobehub/lobe-icons) for Kimi and Hunyuan, and [Simple Icons](https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/amazon.svg) for Amazon.
 
 ## Web Search Integration
 
@@ -70,10 +99,8 @@ Once configured, the web search toggle will appear in the chat interface. The fe
     BETTER_AUTH_URL=... # base url of your cedar deployment
 
     # AI Provider Configuration
-    OPENAI_API_KEY=...
-    OPENROUTER_API_KEY=...
-    DEEPINFRA_API_KEY=...
-    FIREWORKS_API_KEY=...
+    OPENROUTER_API_KEY= # OpenRouter
+    OPENCODE_API_KEY=... # OpenCode Go
 
     # Web Search (Optional — set one)
     EXA_API_KEY=...    # Exa AI API key for web search functionality

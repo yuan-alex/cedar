@@ -1,9 +1,4 @@
-import { anthropic } from "@ai-sdk/anthropic";
-import { deepinfra } from "@ai-sdk/deepinfra";
-import { fireworks } from "@ai-sdk/fireworks";
-import { openai } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { togetherai } from "@ai-sdk/togetherai";
 import { createProviderRegistry } from "ai";
 
 import { config, getEnabledModelMappings } from "@/server/utils/config";
@@ -11,11 +6,11 @@ import { config, getEnabledModelMappings } from "@/server/utils/config";
 import rawModelsData from "./models.json";
 
 export const registry = createProviderRegistry({
-  anthropic,
-  openai,
-  deepinfra,
-  fireworks,
-  togetherai,
+  "opencode-go": createOpenAICompatible({
+    name: "opencode-go",
+    apiKey: process.env.OPENCODE_API_KEY,
+    baseURL: "https://opencode.ai/inference/go/openai/v1",
+  }),
   openrouter: createOpenAICompatible({
     name: "openrouter",
     apiKey: process.env.OPENROUTER_API_KEY,
@@ -64,6 +59,7 @@ export interface ICedarModel {
   id: string;
   name: string;
   provider?: string;
+  icon?: string;
   description?: string;
   reasoning?: boolean;
   fast?: boolean;
@@ -77,46 +73,71 @@ export interface ICedarProvider {
   models: Record<string, ICedarModel>;
 }
 
-export function getModels() {
-  const models = [];
+export interface ModelRoute {
+  id: string;
+  provider: string;
+  variant?: string;
+}
 
-  // Add custom model mappings first
-  const modelMappings = getEnabledModelMappings();
-  for (const [modelId, mapping] of Object.entries(modelMappings)) {
+export interface ModelChoice extends ICedarModel {
+  routes: ModelRoute[];
+}
+
+export function getModels(
+  env: Record<string, string | undefined> = process.env,
+): ModelChoice[] {
+  const models: ModelChoice[] = [];
+  const providers = Object.values(rawModelsData).filter(
+    (provider) =>
+      config.providers[provider.id]?.enabled !== false &&
+      provider.env.every((key) => env[key]),
+  );
+
+  // Legacy mappings use the provider-qualified model ID as their key.
+  const mapped = new Set<string>();
+  for (const [key, mapping] of Object.entries(getEnabledModelMappings())) {
+    const routes: ModelRoute[] = [];
+    for (const route of mapping.routes ?? [key]) {
+      const { id, variant } =
+        typeof route === "string" ? { id: route, variant: undefined } : route;
+      const provider = providers.find((p) => id.startsWith(`${p.id}:`));
+      if (!provider || mapped.has(id)) continue;
+      mapped.add(id);
+      routes.push({ id, provider: provider.name, variant });
+    }
+    const primary = routes[0];
+    if (!primary) continue;
+    const { name, description, reasoning, fast, experimental } = mapping;
     models.push({
-      id: modelId,
-      name: mapping.name,
-      description: mapping.description,
-      reasoning: mapping.reasoning,
-      fast: mapping.fast,
-      experimental: mapping.experimental,
+      id: primary.id,
+      icon: mapping.icon,
+      name,
+      description,
+      reasoning,
+      fast,
+      experimental,
+      routes,
     });
   }
 
-  function hasRequiredEnvVars(requiredEnvVars: string[]): boolean {
-    return requiredEnvVars.every((envVar) => process.env[envVar]);
-  }
-
-  for (let provider of Object.values(rawModelsData)) {
-    if (!hasRequiredEnvVars(provider.env)) {
-      continue;
-    }
-
-    const override = config.providers[provider.id];
-    if (override?.enabled) {
-      // @ts-expect-error - TypeScript is overly strict about structural typing here
-      provider = { ...provider, ...override };
-    }
-
-    for (const modelId of Object.keys(provider.models)) {
-      // @ts-expect-error - TypeScript infers overly strict literal types from JSON
-      const model = provider.models[modelId];
-      models.push({
-        ...model,
-        id: `${provider.id}:${modelId}`,
-      });
+  if (config.models.only_mapped) return models;
+  for (const provider of providers) {
+    const catalog = config.providers[provider.id]?.models ?? provider.models;
+    for (const [modelId, model] of Object.entries(catalog)) {
+      const id = `${provider.id}:${modelId}`;
+      if (!mapped.has(id))
+        models.push({
+          ...model,
+          id,
+          routes: [{ id, provider: provider.name }],
+        });
     }
   }
-
   return models;
+}
+
+export function isAvailableModel(id: string) {
+  return getModels().some((model) =>
+    model.routes.some((route) => route.id === id),
+  );
 }

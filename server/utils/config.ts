@@ -1,6 +1,8 @@
 import { parse } from "yaml";
 import { z } from "zod";
 
+import defaultModels from "./default-models.json";
+
 const AppSchema = z.object({
   name: z.string().default("Cedar"),
   title: z.string().default("Cedar"),
@@ -23,30 +25,44 @@ const ModelsSchema = z.object({
   frequency_penalty: z.number().min(-2).max(2).default(0.0),
   presence_penalty: z.number().min(-2).max(2).default(0.0),
   title_generation: z.string().optional(),
+  only_mapped: z.boolean().default(true),
 });
 
-const ModelMappingsSchema = z
-  .record(
-    z.string(),
-    z.object({
-      name: z.string(),
-      description: z.string().optional(),
-      reasoning: z.boolean().default(false),
-      fast: z.boolean().default(false),
-      experimental: z.boolean().default(false),
-      enabled: z.boolean().default(true),
-    }),
-  )
-  .default({});
+const RouteId = z.string().regex(/^[^:]+:.+$/);
+
+const ModelMappingsSchema = z.record(
+  z.string(),
+  z.object({
+    name: z.string(),
+    description: z.string().optional(),
+    reasoning: z.boolean().default(false),
+    icon: z
+      .string()
+      .regex(/^[a-z0-9_-]+$/)
+      .optional(),
+    routes: z
+      .array(
+        z.union([
+          RouteId,
+          z.object({ id: RouteId, variant: z.string().min(1) }),
+        ]),
+      )
+      .min(1)
+      .optional(),
+    fast: z.boolean().default(false),
+    experimental: z.boolean().default(false),
+    enabled: z.boolean().default(true),
+  }),
+);
 
 const ConfigSchema = z.object({
-  app: z.preprocess((v) => (v == null ? {} : v), AppSchema),
+  app: z.preprocess((v) => (v == null ? {} : v), AppSchema).prefault({}),
 
-  ai: z.preprocess((v) => (v == null ? {} : v), AiSchema),
+  ai: z.preprocess((v) => (v == null ? {} : v), AiSchema).prefault({}),
 
-  models: z.preprocess((v) => (v == null ? {} : v), ModelsSchema),
+  models: z.preprocess((v) => (v == null ? {} : v), ModelsSchema).prefault({}),
 
-  modelMappings: z.preprocess((v) => (v == null ? {} : v), ModelMappingsSchema),
+  modelMappings: ModelMappingsSchema.optional(),
 
   providers: z
     .record(
@@ -62,7 +78,7 @@ const ConfigSchema = z.object({
               reasoning: z.boolean().default(false),
             }),
           )
-          .default({}),
+          .optional(),
       }),
     )
     .default({}),
@@ -184,23 +200,14 @@ async function loadConfig() {
  *
  * @returns A record of enabled model mappings
  */
-export function getEnabledModelMappings(): Record<
-  string,
-  {
-    name: string;
-    description?: string;
-    reasoning: boolean;
-    fast: boolean;
-    experimental: boolean;
-    enabled: boolean;
-  }
-> {
+export function getEnabledModelMappings() {
   return Object.fromEntries(
-    Object.entries(config.modelMappings).filter(
+    Object.entries(config.modelMappings ?? builtInMappings).filter(
       ([_, mapping]) => mapping.enabled,
     ),
   );
 }
 
+const builtInMappings = ModelMappingsSchema.parse(defaultModels);
 export const config = await loadConfig();
 export type Config = typeof config;
